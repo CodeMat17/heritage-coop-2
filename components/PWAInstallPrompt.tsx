@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, Share, X } from "lucide-react";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -12,31 +12,35 @@ interface BeforeInstallPromptEvent extends Event {
 
 // ─── Storage keys ────────────────────────────────────────────────────────────
 
-const KEY_INSTALLED = "pwa-installed";
-const KEY_DISMISSED = "pwa-dismissed";       // user chose "never show again"
-const KEY_SNOOZE    = "pwa-remind-after";
-const SNOOZE_MS     = 7 * 24 * 60 * 60 * 1000; // 7 days
+const KEY_SNOOZE  = "pwa-remind-after";        // "Not now" → hide for a while
+const KEY_SESSION = "pwa-dismissed-session";   // × → hide for this visit only
+const SNOOZE_MS   = 3 * 24 * 60 * 60 * 1000;   // 3 days
+
+// Older versions stored sticky flags that hid the prompt forever, even after
+// the app was uninstalled. Installation state is now detected live instead.
+const LEGACY_KEYS = ["pwa-installed", "pwa-dismissed"];
 
 // ─── Detection helpers ───────────────────────────────────────────────────────
 
 /**
- * True when the app is already running in standalone (installed) mode.
- * Works across browsers / iOS Safari.
+ * True when the page is running inside the installed app (not a browser tab).
+ * Works across Chromium, Firefox, Edge and iOS Safari.
  */
 function isRunningStandalone(): boolean {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
-    // iOS Safari sets this when launched from Home Screen
-    ("standalone" in window.navigator &&
-      (window.navigator as { standalone?: boolean }).standalone === true)
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    window.matchMedia("(display-mode: minimal-ui)").matches ||
+    window.matchMedia("(display-mode: window-controls-overlay)").matches ||
+    // iOS Safari sets this when launched from the Home Screen
+    (window.navigator as { standalone?: boolean }).standalone === true
   );
 }
 
 /**
- * Uses the Chromium-only getInstalledRelatedApps() to definitively detect
- * whether the PWA is already installed on the device, even when the page is
- * opened in the browser (not from the installed app).
- * Falls back to false on unsupported browsers.
+ * Chromium-only: asks the browser whether this PWA is installed on the device,
+ * even when the site is opened in a normal tab. Needs `related_applications`
+ * in the manifest. Returns false where unsupported.
  */
 async function isInstalledViaRelatedApps(): Promise<boolean> {
   if (!("getInstalledRelatedApps" in navigator)) return false;
@@ -52,32 +56,33 @@ async function isInstalledViaRelatedApps(): Promise<boolean> {
   }
 }
 
-function readInstalledFlag(): boolean {
+function clearLegacyFlags(): void {
   try {
-    return localStorage.getItem(KEY_INSTALLED) === "1";
+    LEGACY_KEYS.forEach((k) => localStorage.removeItem(k));
+  } catch { /* storage may be unavailable */ }
+}
+
+function isDismissedThisSession(): boolean {
+  try {
+    return sessionStorage.getItem(KEY_SESSION) === "1";
   } catch {
     return false;
   }
 }
 
-function setInstalledFlag(): void {
+function dismissForSession(): void {
   try {
-    localStorage.setItem(KEY_INSTALLED, "1");
+    sessionStorage.setItem(KEY_SESSION, "1");
   } catch { /* storage may be unavailable */ }
 }
 
-function isDismissedPermanently(): boolean {
-  try {
-    return localStorage.getItem(KEY_DISMISSED) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function setDismissedPermanently(): void {
-  try {
-    localStorage.setItem(KEY_DISMISSED, "1");
-  } catch { /* storage may be unavailable */ }
+function isIOSDevice(): boolean {
+  const ua = navigator.userAgent;
+  return (
+    /iPhone|iPad|iPod/i.test(ua) ||
+    // iPadOS 13+ reports itself as a Mac
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  );
 }
 
 function isSnoozed(): boolean {
@@ -103,82 +108,58 @@ export default function PWAInstallPrompt() {
   const [isIOS, setIsIOS] = useState(false);
   const [visible, setVisible] = useState(false);
 
-  // Guard: run detection logic only once even under React Strict Mode double-invoke
-  const initialised = useRef(false);
-
   useEffect(() => {
-    if (initialised.current) return;
-    initialised.current = true;
+    clearLegacyFlags();
 
-    // ── Fast synchronous bail-outs ──────────────────────────────────────────
-
-    // Already running as installed app — never prompt
+    // Opened from the installed app — never prompt.
     if (isRunningStandalone()) return;
 
-    // User explicitly said "never show again"
-    if (isDismissedPermanently()) return;
-
-    // User snoozed
-    if (isSnoozed()) return;
-
-    // Previously recorded as installed (localStorage fallback)
-    if (readInstalledFlag()) return;
-
-    // ── Detect iOS Safari ──────────────────────────────────────────────────
-
-    const ios =
-      /iPhone|iPad|iPod/i.test(navigator.userAgent) &&
-      !("MSStream" in window); // exclude IE11 on Windows Phone
-
-    // ── Async: use authoritative API before showing anything ────────────────
-
     let cancelled = false;
-    let removeListeners: (() => void) | null = null;
+    const suppressed = () => isSnoozed() || isDismissedThisSession();
 
-    isInstalledViaRelatedApps().then((alreadyInstalled) => {
-      if (cancelled) return;
+    // Hide straight away once the app is installed or launched as an app.
+    const hide = () => {
+      setDeferredPrompt(null);
+      setVisible(false);
+    };
 
-      if (alreadyInstalled) {
-        // Record so future checks are instant
-        setInstalledFlag();
-        return;
-      }
-
-      if (ios) {
-        // iOS: no browser prompt API, show manual instructions
-        setIsIOS(true);
+    // Chromium fires `beforeinstallprompt` only when the PWA is NOT installed
+    // (and is installable), so it is the "not installed" signal. Listen right
+    // away: it can fire very early and is missed if we attach late.
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault(); // stop the mini-infobar; we show our own prompt
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      isInstalledViaRelatedApps().then((installed) => {
+        if (cancelled || installed || suppressed()) return;
         setVisible(true);
-        return;
-      }
+      });
+    };
 
-      // ── Non-iOS: listen for the browser install gate event ──────────────
-      // The browser only fires `beforeinstallprompt` when the PWA is NOT
-      // installed — so if it fires, we know we can offer installation.
+    const standaloneQuery = window.matchMedia("(display-mode: standalone)");
+    const onDisplayModeChange = (e: MediaQueryListEvent) => {
+      if (e.matches) hide();
+    };
 
-      const onBeforeInstall = (e: Event) => {
-        e.preventDefault(); // prevent mini-infobar on mobile Chrome
-        setDeferredPrompt(e as BeforeInstallPromptEvent);
-        setVisible(true);
-      };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", hide);
+    standaloneQuery.addEventListener("change", onDisplayModeChange);
 
-      const onAppInstalled = () => {
-        setInstalledFlag();
-        setDeferredPrompt(null);
-        setVisible(false);
-      };
-
-      window.addEventListener("beforeinstallprompt", onBeforeInstall);
-      window.addEventListener("appinstalled", onAppInstalled);
-
-      removeListeners = () => {
-        window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-        window.removeEventListener("appinstalled", onAppInstalled);
-      };
-    });
+    // iOS Safari has no install event and can't tell a browser tab whether the
+    // app is on the Home Screen, so show the hint whenever we're not in the app.
+    const iosTimer =
+      isIOSDevice() && !suppressed()
+        ? window.setTimeout(() => {
+            setIsIOS(true);
+            setVisible(true);
+          }, 1500)
+        : undefined;
 
     return () => {
       cancelled = true;
-      removeListeners?.();
+      window.clearTimeout(iosTimer);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", hide);
+      standaloneQuery.removeEventListener("change", onDisplayModeChange);
     };
   }, []);
 
@@ -188,11 +169,10 @@ export default function PWAInstallPrompt() {
     if (!deferredPrompt) return;
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === "accepted") {
-      setInstalledFlag();
-      setDeferredPrompt(null);
-      setVisible(false);
-    }
+    // The event can only be used once, whatever the outcome.
+    setDeferredPrompt(null);
+    setVisible(false);
+    if (outcome === "dismissed") dismissForSession();
   }
 
   function handleSnooze() {
@@ -201,7 +181,7 @@ export default function PWAInstallPrompt() {
   }
 
   function handleDismiss() {
-    setDismissedPermanently();
+    dismissForSession();
     setVisible(false);
   }
 
@@ -217,10 +197,10 @@ export default function PWAInstallPrompt() {
       className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-sm animate-in slide-in-from-bottom-4 fade-in duration-300"
     >
       <div className="relative flex flex-col gap-3 rounded-2xl border border-sage-100 bg-white/95 px-4 py-4 shadow-xl shadow-sage-900/10 backdrop-blur-md dark:border-sage-900/40 dark:bg-zinc-900/95">
-        {/* Permanent-dismiss (×) */}
+        {/* Close (×) — hides for this visit only */}
         <button
           onClick={handleDismiss}
-          aria-label="Don't show install prompt again"
+          aria-label="Close install prompt"
           className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
         >
           <X size={14} strokeWidth={2.5} />

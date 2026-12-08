@@ -12,6 +12,12 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#5F7A61",
     orientation: "portrait",
     categories: ["finance", "productivity"],
+    // Lets navigator.getInstalledRelatedApps() (Chromium) report whether this
+    // PWA is installed, even when the site is opened in a normal browser tab.
+    related_applications: [
+      { platform: "webapp", url: "/manifest.webmanifest" },
+    ],
+    prefer_related_applications: false,
     icons: [
       {
         src: "/icon",
