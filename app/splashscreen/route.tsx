@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
         style={{
           width,
           height,
-          background: "#059669",
+          background: "#5F7A61",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",

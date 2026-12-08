@@ -20,7 +20,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "https://www.heritage-coope
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#059669",
+  themeColor: "#5F7A61",
 };
 
 export const metadata: Metadata = {
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: "%s | Heritage Cooperative",
   },
   description:
-    "Heritage Multipurpose Cooperative Society is a legally registered Nigerian cooperative. Save daily for 90 days and unlock loans up to ₦2,000,000. Secure payments via Squadco.",
+    "Heritage Multipurpose Cooperative Society is a legally registered Nigerian cooperative. Save daily for 3 months and unlock loans up to ₦2,000,000. Secure payments via Squadco.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -157,7 +157,7 @@ export const metadata: Metadata = {
     title:
       "Heritage Multipurpose Cooperative Society | Save Daily. Build Wealth. Access Loans.",
     description:
-      "Save daily for 90 days and unlock loans up to ₦2,000,000. Join 500+ members in Nigeria's trusted cooperative society.",
+      "Save daily for 3 months and unlock loans up to ₦2,000,000. Join 500+ members in Nigeria's trusted cooperative society.",
     url: BASE_URL,
     siteName: "Heritage Cooperative",
     type: "website",
@@ -175,7 +175,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Heritage Multipurpose Cooperative Society",
     description:
-      "Save daily for 90 days. Access loans up to ₦2,000,000. Join Nigeria's trusted cooperative.",
+      "Save daily for 3 months. Access loans up to ₦2,000,000. Join Nigeria's trusted cooperative.",
     images: ["/opengraph-image.jpg"],
   },
   robots: {
@@ -252,7 +252,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${nunito.className} min-h-screen bg-background text-foreground antialiased`}>
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-600 focus:text-white focus:rounded-md focus:outline-none"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-sage-600 focus:text-white focus:rounded-md focus:outline-none"
         >
           Skip to main content
         </a>

@@ -129,7 +129,6 @@ export default function PWAInstallPrompt() {
     const ios =
       /iPhone|iPad|iPod/i.test(navigator.userAgent) &&
       !("MSStream" in window); // exclude IE11 on Windows Phone
-    setIsIOS(ios);
 
     // ── Async: use authoritative API before showing anything ────────────────
 
@@ -147,6 +146,7 @@ export default function PWAInstallPrompt() {
 
       if (ios) {
         // iOS: no browser prompt API, show manual instructions
+        setIsIOS(true);
         setVisible(true);
         return;
       }
@@ -216,7 +216,7 @@ export default function PWAInstallPrompt() {
       aria-label="Install Heritage Cooperative app"
       className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-sm animate-in slide-in-from-bottom-4 fade-in duration-300"
     >
-      <div className="relative flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-white/95 px-4 py-4 shadow-xl shadow-emerald-900/10 backdrop-blur-md dark:border-emerald-900/40 dark:bg-zinc-900/95">
+      <div className="relative flex flex-col gap-3 rounded-2xl border border-sage-100 bg-white/95 px-4 py-4 shadow-xl shadow-sage-900/10 backdrop-blur-md dark:border-sage-900/40 dark:bg-zinc-900/95">
         {/* Permanent-dismiss (×) */}
         <button
           onClick={handleDismiss}
@@ -228,7 +228,7 @@ export default function PWAInstallPrompt() {
 
         {/* Icon + text */}
         <div className="flex items-center gap-3 pr-6">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 shadow-md shadow-emerald-600/30">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sage-600 shadow-md shadow-sage-600/30">
             <svg
               width="22"
               height="22"
@@ -255,7 +255,7 @@ export default function PWAInstallPrompt() {
               <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
                 Tap{" "}
                 <Share
-                  className="inline-block align-text-bottom text-emerald-600"
+                  className="inline-block align-text-bottom text-sage-600"
                   size={12}
                   strokeWidth={2}
                   aria-label="Share"
@@ -278,7 +278,7 @@ export default function PWAInstallPrompt() {
           {!isIOS && (
             <button
               onClick={handleInstall}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-emerald-600/40 transition-colors hover:bg-emerald-700 active:scale-95"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-sage-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-sage-600/40 transition-colors hover:bg-sage-700 active:scale-95"
             >
               <Download size={14} strokeWidth={2.5} aria-hidden="true" />
               Install

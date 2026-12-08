@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import { NIGERIA_STATES, NIGERIA_STATE_TO_LGAS } from "@/lib/nigeria";
 import { useAction, useConvexAuth, useQuery } from "convex/react";
-import { Building2, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
@@ -88,7 +88,7 @@ function Field({ children, className }: { children: React.ReactNode; className?:
 function ReviewSection({ title, items }: { title: string; items: { label: string; value?: string }[] }) {
   return (
     <div className="mb-6">
-      <h3 className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide mb-3">
+      <h3 className="text-sm font-semibold text-sage-700 dark:text-sage-400 uppercase tracking-wide mb-3">
         {title}
       </h3>
       <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -320,9 +320,9 @@ export default function OnboardingPage() {
                       <div
                         className={`h-9 w-9 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors ${
                           done
-                            ? "bg-emerald-600 border-emerald-600 text-white"
+                            ? "bg-sage-600 border-sage-600 text-white"
                             : active
-                            ? "border-emerald-600 text-emerald-600 bg-background"
+                            ? "border-sage-600 text-sage-600 bg-background"
                             : "border-muted text-muted-foreground bg-background"
                         }`}
                       >
@@ -330,7 +330,7 @@ export default function OnboardingPage() {
                       </div>
                       <span
                         className={`text-xs mt-1.5 font-medium hidden sm:block ${
-                          active ? "text-emerald-600" : done ? "text-foreground" : "text-muted-foreground"
+                          active ? "text-sage-600" : done ? "text-foreground" : "text-muted-foreground"
                         }`}
                       >
                         {s.title}
@@ -339,7 +339,7 @@ export default function OnboardingPage() {
                     {idx < STEPS.length - 1 && (
                       <div
                         className={`flex-1 h-0.5 mx-2 sm:mx-3 transition-colors ${
-                          step > stepNum ? "bg-emerald-600" : "bg-muted"
+                          step > stepNum ? "bg-sage-600" : "bg-muted"
                         }`}
                       />
                     )}
@@ -582,7 +582,7 @@ export default function OnboardingPage() {
                       <Input name="bvn" maxLength={11} placeholder="11-digit BVN" onChange={() => clearErr("bvn")} />
                       <FieldError error={fieldErrors.bvn} />
                     </Field>
-                    <div className="sm:col-span-2 rounded-xl bg-amber-500/10 border border-amber-500/20 p-4 text-sm text-amber-700 dark:text-amber-400">
+                    <div className="sm:col-span-2 rounded-xl bg-orange-500/10 border border-orange-500/20 p-4 text-sm text-orange-700 dark:text-orange-400">
                       Your banking details are used solely for loan disbursement and are stored securely.
                     </div>
                   </div>
@@ -674,7 +674,7 @@ export default function OnboardingPage() {
                 {/* ── STEP 4 — Review & Confirm ── */}
                 {step === 4 && (
                   <div>
-                    <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-4 text-sm text-emerald-700 dark:text-emerald-400 mb-6">
+                    <div className="rounded-xl bg-sage-500/10 border border-sage-500/20 p-4 text-sm text-sage-700 dark:text-sage-400 mb-6">
                       Please review all your information carefully. Go back to edit any section before submitting.
                     </div>
 
@@ -747,11 +747,11 @@ export default function OnboardingPage() {
               </Button>
               <span className="text-sm text-muted-foreground">Step {step} of {STEPS.length}</span>
               {step < STEPS.length ? (
-                <Button type="button" onClick={handleNext} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
+                <Button type="button" onClick={handleNext} className="gap-2 bg-sage-600 hover:bg-sage-700 text-white">
                   Next <ChevronRight className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button type="button" onClick={handleFinalSubmit} disabled={submitting} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                <Button type="button" onClick={handleFinalSubmit} disabled={submitting} className="bg-sage-600 hover:bg-sage-700 text-white">
                   {submitting ? "Submitting…" : "Complete Profile"}
                 </Button>
               )}

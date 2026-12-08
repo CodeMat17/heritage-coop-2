@@ -1,4 +1,4 @@
-import { internalQuery, mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { requireRole } from "./lib/adminAuth";
 
@@ -40,8 +40,6 @@ export const upsert = mutation({
     popular: v.optional(v.boolean()),
     order: v.number(),
     flexibleDaily: v.optional(v.boolean()),
-    interestRatePercent: v.optional(v.number()),
-    interestUnlockDays: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     await requireRole(ctx, ["content-admin"]);
@@ -63,6 +61,40 @@ export const remove = mutation({
       .withIndex("byPackageId", (q) => q.eq("packageId", packageId))
       .unique();
     if (existing) await ctx.db.delete(existing._id);
+  },
+});
+
+// One-off cleanup: interest is now a single setting for all packages (see
+// convex/interest.ts), so drop the legacy per-package interest fields.
+// Run with: npx convex run packages:clearLegacyInterestFields
+export const clearLegacyInterestFields = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cleared: string[] = [];
+    for (const pkg of await ctx.db.query("packages").take(100)) {
+      if (pkg.interestRatePercent !== undefined || pkg.interestUnlockDays !== undefined) {
+        await ctx.db.patch(pkg._id, { interestRatePercent: undefined, interestUnlockDays: undefined });
+        cleared.push(pkg.packageId);
+      }
+    }
+    return cleared;
+  },
+});
+
+// One-off: the flexible package (Brass) has a ₦1,000 registration fee and no
+// loans. Existing members' payments are untouched.
+// Run with: npx convex run packages:applyBrassTerms
+export const applyBrassTerms = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const updated: string[] = [];
+    for (const pkg of await ctx.db.query("packages").take(100)) {
+      if (pkg.flexibleDaily) {
+        await ctx.db.patch(pkg._id, { regFee: 1_000, loanMax: 0 });
+        updated.push(pkg.packageId);
+      }
+    }
+    return updated;
   },
 });
 

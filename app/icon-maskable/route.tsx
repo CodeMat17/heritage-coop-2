@@ -9,7 +9,7 @@ export async function GET() {
         style={{
           width: 512,
           height: 512,
-          background: "#059669",
+          background: "#5F7A61",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

@@ -20,10 +20,15 @@ export default defineSchema({
     claimedAt: v.optional(v.number()),
     registrationRecordedBy: v.optional(v.string()),
     registrationPaymentMethod: v.optional(v.string()),
+    // Package + time of the member's last registration checkout; used to block
+    // upgrades while a payment for the cheaper package may still settle.
+    registrationCheckoutPackage: v.optional(v.string()),
+    registrationCheckoutStartedAt: v.optional(v.number()),
   })
     .index("byExternalId", ["externalId"])
     .index("byEmail", ["email"])
-    .index("byRegistrationRef", ["registrationRef"]),
+    .index("byRegistrationRef", ["registrationRef"])
+    .searchIndex("search_name", { searchField: "name" }),
 
   userData: defineTable({
     userId: v.id("users"),
@@ -95,8 +100,27 @@ export default defineSchema({
     approvedAt: v.optional(v.number()),
     disbursedAt: v.optional(v.number()),
     clearedAt: v.optional(v.number()),
+    rejectedAt: v.optional(v.number()),
     notes: v.optional(v.string()),
-  }).index("byUserId", ["userId"]),
+  })
+    .index("byUserId", ["userId"])
+    .index("byStatus", ["status"]),
+
+  // Log of automated emails. `dedupeKey` guarantees each reminder/receipt is
+  // sent at most once (e.g. "daily-reminder:<userId>:2026-10-20").
+  notifications: defineTable({
+    dedupeKey: v.string(),
+    kind: v.string(),
+    recipient: v.string(),
+    userId: v.optional(v.id("users")),
+    subject: v.string(),
+    status: v.union(v.literal("sent"), v.literal("failed")),
+    error: v.optional(v.string()),
+    providerId: v.optional(v.string()),
+    sentAt: v.number(),
+  })
+    .index("byDedupeKey", ["dedupeKey"])
+    .index("byUserId", ["userId"]),
 
   content: defineTable({
     key: v.string(),

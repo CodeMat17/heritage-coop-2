@@ -177,7 +177,7 @@ export default function FlexibleContributionPayButton({ email, onSuccess, onClos
         />
       </div>
       <Button
-        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2 disabled:opacity-60"
+        className="w-full bg-sage-600 hover:bg-sage-700 text-white gap-2 disabled:opacity-60"
         onClick={handlePay}
         disabled={loading}>
         {loading ? (

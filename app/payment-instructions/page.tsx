@@ -1,7 +1,8 @@
 "use client";
 
 import { api } from "@/convex/_generated/api";
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { motion } from "framer-motion";
@@ -17,6 +18,7 @@ export default function PaymentInstructionsPage() {
   const router = useRouter();
   const convexUser = useQuery(api.users.current);
   const packagesData = useQuery(api.packages.list);
+  const startCheckout = useMutation(api.users.startRegistrationCheckout);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) router.replace("/sign-in");
@@ -32,7 +34,7 @@ export default function PaymentInstructionsPage() {
   if (isLoading || convexUser === undefined || packagesData === undefined) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="h-8 w-8 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin" />
+        <div className="h-8 w-8 rounded-full border-2 border-sage-600 border-t-transparent animate-spin" />
       </div>
     );
   }
@@ -51,7 +53,7 @@ export default function PaymentInstructionsPage() {
         className="w-full max-w-md space-y-6">
         <div className="text-center space-y-1">
           <div className="flex items-center justify-center gap-2 mb-3">
-            <Clock className="h-6 w-6 text-emerald-600" />
+            <Clock className="h-6 w-6 text-sage-600" />
           </div>
           <h1 className="text-2xl font-bold">Complete Your Registration</h1>
           <p className="text-sm text-muted-foreground">
@@ -64,19 +66,30 @@ export default function PaymentInstructionsPage() {
             <p className="text-xs text-muted-foreground mb-1">
               {pkgLabel} package — registration fee
             </p>
-            <p className="text-3xl font-bold text-emerald-600">{fmt(fee)}</p>
+            <p className="text-3xl font-bold text-sage-600">{fmt(fee)}</p>
           </div>
 
           {email && fee > 0 ? (
-            <RegistrationPayButton
-              email={email}
-              amount={fee}
-              label={`Pay ${fmt(fee)} Now`}
-            />
+            // Capture the click to record the checkout (blocks upgrades for a
+            // while) without changing the pay button itself.
+            <div onClickCapture={() => { startCheckout().catch(() => {}); }}>
+              <RegistrationPayButton
+                email={email}
+                amount={fee}
+                label={`Pay ${fmt(fee)} Now`}
+              />
+            </div>
           ) : null}
 
+          <p className="text-center text-xs text-muted-foreground">
+            Want a different package?{" "}
+            <Link href="/select-package?change=1" className="font-medium text-sage-600 hover:underline">
+              Change package
+            </Link>
+          </p>
+
           <div className="flex items-start gap-2 text-xs text-muted-foreground">
-            <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 shrink-0 text-emerald-500" />
+            <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 shrink-0 text-sage-500" />
             <span>
               Your account will be activated automatically once payment is confirmed.
             </span>

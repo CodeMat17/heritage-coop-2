@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated / third-party code we don't own:
+    "convex/_generated/**",
+    "public/squad.min.js",
   ]),
 ]);
 

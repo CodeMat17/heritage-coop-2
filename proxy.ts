@@ -7,6 +7,13 @@ const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)",
   "/api/webhooks(.*)",
   "/not-admin",
+  // Generated icons, splash screens and SEO files must load for signed-out
+  // visitors, browsers installing the PWA, and search engines.
+  "/icon(.*)",
+  "/apple-icon(.*)",
+  "/splashscreen(.*)",
+  "/robots.txt",
+  "/sitemap.xml",
 ]);
 
 const isAdminRoute = createRouteMatcher(["/dashboard/admin(.*)"]);

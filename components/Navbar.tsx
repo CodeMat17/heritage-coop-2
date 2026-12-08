@@ -20,7 +20,7 @@ function AuthedNavActions({ onNavigate, pathname }: { onNavigate?: () => void; p
     <div className="flex items-center gap-2 px-2">
       {pathname !== "/dashboard" && (
         <Link href="/dashboard" onClick={onNavigate}>
-          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white hidden md:flex py-4">
+          <Button className="bg-sage-600 hover:bg-sage-700 text-white hidden md:flex py-4">
             Dashboard
           </Button>
         </Link>
@@ -46,7 +46,7 @@ function AuthedMobileActions({ onNavigate, pathname }: { onNavigate: () => void;
     <div className="flex flex-col gap-2">
       {pathname !== "/dashboard" && (
         <Link href="/dashboard" onClick={onNavigate}>
-          <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">Dashboard</Button>
+          <Button className="w-full bg-sage-600 hover:bg-sage-700 text-white">Dashboard</Button>
         </Link>
       )}
       {isAdmin && pathname !== "/dashboard/admin" && (
@@ -90,11 +90,11 @@ export default function Navbar() {
         <div className="flex h-16 items-center justify-between gap-4">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="h-8 w-8 rounded-lg bg-emerald-600 flex items-center justify-center shadow-sm">
+            <div className="h-8 w-8 rounded-lg bg-sage-600 flex items-center justify-center shadow-sm">
               <Building2 className="h-4 w-4 text-white" />
             </div>
             <span className="font-bold text-sm sm:text-base leading-tight">
-              Heritage<span className="text-emerald-600"> Coop</span>
+              Heritage<span className="text-sage-600"> Coop</span>
             </span>
           </Link>
 
@@ -121,7 +121,7 @@ export default function Navbar() {
                 <Button variant="ghost" size="sm" className="hidden sm:flex">Sign in</Button>
               </SignInButton>
               <Link href="/sign-up">
-                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white hidden md:flex py-4">
+                <Button className="bg-sage-600 hover:bg-sage-700 text-white hidden md:flex py-4">
                   Get Started
                 </Button>
               </Link>
@@ -148,11 +148,11 @@ export default function Navbar() {
                   {/* Logo inside sheet */}
                   <div className="flex items-center gap-8 mb-6">
                     <Link href="/" className="flex items-center gap-2.5" onClick={() => setSheetOpen(false)}>
-                      <div className="h-8 w-8 rounded-lg bg-emerald-600 flex items-center justify-center shadow-sm">
+                      <div className="h-8 w-8 rounded-lg bg-sage-600 flex items-center justify-center shadow-sm">
                         <Building2 className="h-4 w-4 text-white" />
                       </div>
                       <span className="font-bold text-base leading-tight">
-                        Heritage<span className="text-emerald-600"> Coop</span>
+                        Heritage<span className="text-sage-600"> Coop</span>
                       </span>
                     </Link>
                    
@@ -181,7 +181,7 @@ export default function Navbar() {
                         </button>
                       </SignInButton>
                       <Link href="/sign-up" onClick={() => setSheetOpen(false)}>
-                        <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4">
+                        <Button className="w-full bg-sage-600 hover:bg-sage-700 text-white py-4">
                           Get Started
                         </Button>
                       </Link>

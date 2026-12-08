@@ -10,7 +10,7 @@ export default function Icon() {
         style={{
           width: 512,
           height: 512,
-          background: "#059669",
+          background: "#5F7A61",
           borderRadius: 96,
           display: "flex",
           alignItems: "center",

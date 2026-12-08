@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useUser } from "@clerk/nextjs";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -31,8 +30,8 @@ const DEFAULT_HERO = {
   badge: "Registered Cooperative Society · Nigeria",
   headline: "Save Daily. Build Wealth. Access Loans.",
   subtext:
-    "Heritage Multipurpose Cooperative helps you develop a consistent savings habit and rewards you with loan access after 90 days of contribution.",
-  bullets: ["No hidden charges", "Secure payments", "90-day loan access"],
+    "Heritage Multipurpose Cooperative helps you develop a consistent savings habit and rewards you with loan access after 3 months of contribution.",
+  bullets: ["No hidden charges", "Secure payments", "Loans after 3 months"],
 };
 
 const DEFAULT_HOW_IT_WORKS = [
@@ -49,14 +48,14 @@ const DEFAULT_HOW_IT_WORKS = [
   {
     step: "03",
     title: "Save & Unlock Loan",
-    desc: "Contribute your daily amount for 90 days to unlock your loan entitlement.",
+    desc: "Contribute your daily amount for 3 full months to unlock your loan entitlement.",
   },
 ];
 const HOW_IT_WORKS_ICONS = [Users, Wallet, TrendingUp];
 
 const DEFAULT_WHY_US = [
   { title: "Legally Registered", desc: "Registered under Nigerian cooperative law. Your contributions are protected." },
-  { title: "Flexible Loan Access", desc: "Unlock loans up to ₦2,000,000 based on your package after 90 days." },
+  { title: "Flexible Loan Access", desc: "Unlock loans up to ₦2,000,000 based on your package after 3 months." },
   { title: "Track Your Progress", desc: "Real-time dashboard showing contribution days, total saved, and loan eligibility." },
   { title: "No Collateral", desc: "Access cooperative loans without physical collateral — your contribution record is enough." },
   { title: "Community Driven", desc: "A cooperative model where members support each other's financial growth." },
@@ -67,15 +66,15 @@ const WHY_US_ICONS = [Shield, Wallet, BarChart3, CheckCircle2, Users, Shield];
 const DEFAULT_FAQS = [
   {
     q: "How does Heritage Cooperative work?",
-    a: "You select a savings package, contribute your daily amount for 90 consecutive days, and then become eligible to access a loan equal to your package's entitlement.",
+    a: "You select a savings package, contribute your daily amount every day for 3 months, and then become eligible to access a loan equal to your package's entitlement.",
   },
   {
     q: "Can I change my package after selecting one?",
-    a: "Yes — you can switch packages at any time before applying for a loan. Your existing contribution days are preserved; only the daily amount and loan entitlement change. Package changes are locked once a loan application is pending or approved.",
+    a: "Yes — you can switch packages any time before you pay your registration fee, using \"Change package\" on the payment page. Once your registration fee is paid, your package is fixed.",
   },
   {
     q: "How is the loan amount determined?",
-    a: "Each package has a fixed loan entitlement. After completing 90 days of contributions, you can apply for up to your package's maximum loan amount.",
+    a: "Each package has a fixed loan entitlement. After 3 months with every day paid, you can apply for up to your package's maximum loan amount.",
   },
   {
     q: "What payment methods are supported?",
@@ -90,6 +89,19 @@ const DEFAULT_FAQS = [
     a: "Heritage Multipurpose Cooperative Society is a registered cooperative operating under Nigerian cooperative law. All payments are processed via PCI-DSS compliant Squadco infrastructure.",
   },
 ];
+
+/** Renders the hero headline with its last sentence in gold ("… Access Loans."). */
+function HeroHeadline({ text }: { text: string }) {
+  const parts = text.match(/[^.!?]+[.!?]*s*/g) ?? [text];
+  if (parts.length < 2) return <>{text}</>;
+  const last = parts.pop()!;
+  return (
+    <>
+      {parts.join("")}
+      <span className='text-gold-300'>{last}</span>
+    </>
+  );
+}
 
 function fmt(n: number) {
   return n >= 1_000_000
@@ -120,9 +132,8 @@ export default function HomePage() {
     popular: p.popular,
     durationDays: p.durationDays,
     flexibleDaily: p.flexibleDaily,
-    interestRatePercent: p.interestRatePercent,
-    interestUnlockDays: p.interestUnlockDays,
   }));
+  const interestSettings = useQuery(api.interest.getInterestSettings);
 
   const homeStats = useQuery(api.stats.getHomepageStats);
   const STATS = [
@@ -135,11 +146,16 @@ export default function HomePage() {
   return (
     <div className='overflow-x-hidden'>
       {/* ── HERO ── */}
-      <section className='relative min-h-[calc(100vh-4rem)] flex items-center'>
-        {/* Background gradient */}
-        <div className='absolute inset-0 -z-10 bg-gradient-to-br from-emerald-50 via-background to-background dark:from-emerald-950/20 dark:via-background dark:to-background' />
-        <div className='absolute top-20 right-0 -z-10 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl' />
-        <div className='absolute bottom-10 left-10 -z-10 h-64 w-64 rounded-full bg-emerald-300/10 blur-3xl' />
+      <section className='relative isolate overflow-hidden min-h-[calc(100vh-4rem)] flex items-center bg-gradient-to-br from-sage-700 via-sage-800 to-sage-950 text-sage-50'>
+        {/* Decorative glows and rings */}
+        <div className='absolute -top-24 -right-24 -z-10 h-[32rem] w-[32rem] rounded-full bg-gold-400/25 blur-3xl' />
+        <div className='absolute bottom-0 left-0 -z-10 h-80 w-80 rounded-full bg-sage-400/25 blur-3xl' />
+        <div className='absolute top-1/2 right-[-10rem] -z-10 hidden lg:block h-[36rem] w-[36rem] -translate-y-1/2 rounded-full border border-gold-300/20' />
+        <div className='absolute top-1/2 right-[-4rem] -z-10 hidden lg:block h-[24rem] w-[24rem] -translate-y-1/2 rounded-full border border-gold-300/30' />
+        <div
+          className='absolute inset-0 -z-10 opacity-[0.07]'
+          style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1px)", backgroundSize: "24px 24px" }}
+        />
 
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 w-full'>
           <motion.div
@@ -150,21 +166,21 @@ export default function HomePage() {
             <motion.div variants={fadeUp}>
               <Badge
                 variant='outline'
-                className='mb-6 gap-1.5 border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-400 px-3 py-1'>
-                <Star className='h-3 w-3 fill-emerald-500 text-emerald-500' />
+                className='mb-6 gap-1.5 border-white/20 bg-white/10 text-sage-50 backdrop-blur px-3 py-1'>
+                <Star className='h-3 w-3 fill-gold-400 text-gold-400' />
                 {hero.badge}
               </Badge>
             </motion.div>
 
             <motion.h1
               variants={fadeUp}
-              className='text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight mb-6'>
-              {hero.headline}
+              className='text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight mb-6 text-white'>
+              <HeroHeadline text={hero.headline} />
             </motion.h1>
 
             <motion.p
               variants={fadeUp}
-              className='text-lg sm:text-xl text-muted-foreground mb-8 leading-relaxed max-w-2xl'>
+              className='text-lg sm:text-xl text-sage-100/90 mb-8 leading-relaxed max-w-2xl'>
               {hero.subtext}
             </motion.p>
 
@@ -174,7 +190,7 @@ export default function HomePage() {
               <Link href={showDashboard ? "/dashboard" : "/sign-up"}>
                 <Button
                   size='lg'
-                  className='bg-emerald-600 hover:bg-emerald-700 text-white gap-2 h-12 px-6 text-base'>
+                  className='bg-gold-400 hover:bg-gold-300 text-sage-950 font-semibold shadow-lg shadow-gold-900/30 gap-2 h-12 px-6 text-base'>
                   {showDashboard ? "Dashboard" : "Start Saving Today"}
                   <ChevronRight className='h-4 w-4' />
                 </Button>
@@ -183,7 +199,7 @@ export default function HomePage() {
                 <Button
                   size='lg'
                   variant='outline'
-                  className='h-12 px-6 text-base'>
+                  className='h-12 px-6 text-base border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white'>
                   View Packages
                 </Button>
               </Link>
@@ -195,8 +211,8 @@ export default function HomePage() {
               {hero.bullets.map((t) => (
                 <span
                   key={t}
-                  className='flex items-center gap-1.5 text-sm text-muted-foreground'>
-                  <CheckCircle2 className='h-4 w-4 text-emerald-500 shrink-0' />
+                  className='flex items-center gap-1.5 text-sm text-sage-100'>
+                  <CheckCircle2 className='h-4 w-4 text-gold-400 shrink-0' />
                   {t}
                 </span>
               ))}
@@ -213,52 +229,52 @@ export default function HomePage() {
               <motion.div
                 key={s.label}
                 variants={fadeUp}
-                className='rounded-2xl border border-border bg-card p-5 shadow-sm'>
-                <p className='text-2xl sm:text-3xl font-extrabold text-emerald-600'>
+                className='rounded-2xl border border-white/15 bg-white/10 backdrop-blur p-5'>
+                <p className='text-2xl sm:text-3xl font-extrabold text-gold-300'>
                   {s.value}
                 </p>
-                <p className='text-sm text-muted-foreground mt-1'>{s.label}</p>
+                <p className='text-sm text-sage-100 mt-1'>{s.label}</p>
               </motion.div>
             ))} */}
 
             <motion.div
               variants={fadeUp}
-              className='rounded-2xl border border-border bg-card p-5 shadow-sm'>
-              <p className='text-2xl sm:text-3xl font-extrabold text-emerald-600'>
+              className='rounded-2xl border border-white/15 bg-white/10 backdrop-blur p-5'>
+              <p className='text-2xl sm:text-3xl font-extrabold text-gold-300'>
                 99+
               </p>
-              <p className='text-sm text-muted-foreground mt-1'>
+              <p className='text-sm text-sage-100 mt-1'>
                 Active Members
               </p>
             </motion.div>
 
             <motion.div
               variants={fadeUp}
-              className='rounded-2xl border border-border bg-card p-5 shadow-sm'>
-              <p className='text-2xl sm:text-3xl font-extrabold text-emerald-600'>
+              className='rounded-2xl border border-white/15 bg-white/10 backdrop-blur p-5'>
+              <p className='text-2xl sm:text-3xl font-extrabold text-gold-300'>
                 11M+
               </p>
-              <p className='text-sm text-muted-foreground mt-1'>Total Saved</p>
+              <p className='text-sm text-sage-100 mt-1'>Total Saved</p>
             </motion.div>
 
             <motion.div
               variants={fadeUp}
-              className='rounded-2xl border border-border bg-card p-5 shadow-sm'>
-              <p className='text-2xl sm:text-3xl font-extrabold text-emerald-600'>
+              className='rounded-2xl border border-white/15 bg-white/10 backdrop-blur p-5'>
+              <p className='text-2xl sm:text-3xl font-extrabold text-gold-300'>
                 5M+
               </p>
-              <p className='text-sm text-muted-foreground mt-1'>
+              <p className='text-sm text-sage-100 mt-1'>
                 Loans Disbursed{" "}
               </p>
             </motion.div>
 
             <motion.div
               variants={fadeUp}
-              className='rounded-2xl border border-border bg-card p-5 shadow-sm'>
-              <p className='text-2xl sm:text-3xl font-extrabold text-emerald-600'>
+              className='rounded-2xl border border-white/15 bg-white/10 backdrop-blur p-5'>
+              <p className='text-2xl sm:text-3xl font-extrabold text-gold-300'>
                 2+
               </p>
-              <p className='text-sm text-muted-foreground mt-1'>Years Active</p>
+              <p className='text-sm text-sage-100 mt-1'>Years Active</p>
             </motion.div>
           </motion.div>
         </div>
@@ -275,7 +291,7 @@ export default function HomePage() {
             <motion.div variants={fadeUp} className='text-center mb-16'>
               <Badge
                 variant='outline'
-                className='mb-4 border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-400'>
+                className='mb-4 border-sage-300 text-sage-700 dark:border-sage-700 dark:text-sage-400'>
                 How it works
               </Badge>
               <h2 className='text-3xl sm:text-4xl font-bold'>
@@ -291,11 +307,11 @@ export default function HomePage() {
                     key={s.step}
                     variants={fadeUp}
                     className='relative rounded-2xl bg-card border border-border p-7 shadow-sm'>
-                    <span className='text-5xl font-black text-emerald-100 dark:text-emerald-900/60 absolute top-4 right-5 select-none'>
+                    <span className='text-5xl font-black text-sage-100 dark:text-sage-900/60 absolute top-4 right-5 select-none'>
                       {s.step}
                     </span>
-                    <div className='h-11 w-11 rounded-xl bg-emerald-600/10 flex items-center justify-center mb-5'>
-                      <Icon className='h-5 w-5 text-emerald-600' />
+                    <div className='h-11 w-11 rounded-xl bg-sage-600/10 flex items-center justify-center mb-5'>
+                      <Icon className='h-5 w-5 text-sage-600' />
                     </div>
                     <h3 className='text-lg font-semibold mb-2'>{s.title}</h3>
                     <p className='text-muted-foreground text-sm leading-relaxed'>
@@ -320,29 +336,39 @@ export default function HomePage() {
             <motion.div variants={fadeUp} className='text-center mb-16'>
               <Badge
                 variant='outline'
-                className='mb-4 border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-400'>
+                className='mb-4 border-sage-300 text-sage-700 dark:border-sage-700 dark:text-sage-400'>
                 Savings Packages
               </Badge>
               <h2 className='text-3xl sm:text-4xl font-bold mb-3'>
                 Choose the package that fits your daily savings capacity.
               </h2>
               <p className='text-muted-foreground'>
-                All packages unlock a loan after 90 days.
+                Daily packages unlock a loan after 3 months, fully paid.
               </p>
             </motion.div>
 
-            <div className='grid sm:grid-cols-2 md:grid-cols-3 gap-5'>
+            {/* Cards load from Convex after the section may already be in view
+                (e.g. opening /#packages). Cards that mount after the parent's
+                whileInView has fired never animate in and stay invisible, so
+                the grid runs its own in-view animation once data is ready. */}
+            {PACKAGES.length > 0 && (
+            <motion.div
+              variants={stagger}
+              initial='hidden'
+              whileInView='show'
+              viewport={{ once: true }}
+              className='grid sm:grid-cols-2 md:grid-cols-3 gap-5'>
               {PACKAGES.map((pkg) => (
                 <motion.div
                   key={pkg.id}
                   variants={fadeUp}
                   className={`relative rounded-2xl border p-6 flex flex-col gap-4 shadow-sm transition-shadow hover:shadow-md ${
                     pkg.popular
-                      ? "border-emerald-500 bg-emerald-600 text-white"
+                      ? "border-sage-500 bg-sage-600 text-white"
                       : "border-border bg-card"
                   }`}>
                   {pkg.popular && (
-                    <span className='absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-400 text-amber-900 text-xs font-bold px-3 py-0.5 rounded-full whitespace-nowrap'>
+                    <span className='absolute -top-3 left-1/2 -translate-x-1/2 bg-gold-400 text-gold-950 text-xs font-bold px-3 py-0.5 rounded-full whitespace-nowrap'>
                       Most Popular
                     </span>
                   )}
@@ -352,14 +378,14 @@ export default function HomePage() {
                       {pkg.name}
                     </h3>
                     <p
-                      className={`text-xs leading-relaxed ${pkg.popular ? "text-emerald-100" : "text-muted-foreground"}`}>
+                      className={`text-xs leading-relaxed ${pkg.popular ? "text-sage-100" : "text-muted-foreground"}`}>
                       {pkg.desc}
                     </p>
                   </div>
                   <div className='space-y-1.5'>
                     <div>
                       <p
-                        className={`text-xs ${pkg.popular ? "text-emerald-200" : "text-muted-foreground"}`}>
+                        className={`text-xs ${pkg.popular ? "text-sage-200" : "text-muted-foreground"}`}>
                         Daily
                       </p>
                       <p
@@ -369,30 +395,30 @@ export default function HomePage() {
                     </div>
                     <div>
                       <p
-                        className={`text-xs ${pkg.popular ? "text-emerald-200" : "text-muted-foreground"}`}>
+                        className={`text-xs ${pkg.popular ? "text-sage-200" : "text-muted-foreground"}`}>
                         Duration
                       </p>
                       <p
                         className={`font-semibold ${pkg.popular ? "text-white" : ""}`}>
                         {pkg.flexibleDaily
-                          ? `${pkg.interestRatePercent ?? 0}% interest, ${pkg.interestUnlockDays ?? 90}-day unlock`
+                          ? "Save at your own pace"
                           : `${pkg.durationDays} days`}
                       </p>
                     </div>
                     <div>
                       <p
-                        className={`text-xs ${pkg.popular ? "text-emerald-200" : "text-muted-foreground"}`}>
+                        className={`text-xs ${pkg.popular ? "text-sage-200" : "text-muted-foreground"}`}>
                         Loan
                       </p>
                       <p
-                        className={`font-bold text-lg ${pkg.popular ? "text-white" : "text-emerald-600"}`}>
+                        className={`font-bold text-lg ${pkg.popular ? "text-white" : "text-sage-600"}`}>
                         {pkg.flexibleDaily ? "Not applicable" : fmt(pkg.loan)}
                       </p>
                     </div>
                     <div
-                      className={`border-t pt-1.5 ${pkg.popular ? "border-emerald-500" : "border-border"}`}>
+                      className={`border-t pt-1.5 ${pkg.popular ? "border-sage-500" : "border-border"}`}>
                       <p
-                        className={`text-xs ${pkg.popular ? "text-emerald-200" : "text-muted-foreground"}`}>
+                        className={`text-xs ${pkg.popular ? "text-sage-200" : "text-muted-foreground"}`}>
                         Registration fee
                       </p>
                       <p
@@ -400,13 +426,26 @@ export default function HomePage() {
                         {fmt(pkg.regFee)}
                       </p>
                     </div>
+                    {interestSettings && interestSettings.ratePercentPerAnnum > 0 && (
+                      <div
+                        className={`border-t pt-1.5 ${pkg.popular ? "border-sage-500" : "border-border"}`}>
+                        <p
+                          className={`text-xs ${pkg.popular ? "text-sage-200" : "text-muted-foreground"}`}>
+                          Interest bonus
+                        </p>
+                        <p
+                          className={`text-sm font-bold ${pkg.popular ? "text-white" : "text-foreground"}`}>
+                          {interestSettings.ratePercentPerAnnum}% p.a. after {interestSettings.unlockDays} days
+                        </p>
+                      </div>
+                    )}
                   </div>
                   <Link href='/sign-up' className='mt-auto'>
                     <Button
                       className={`w-full ${
                         pkg.popular
-                          ? "bg-white text-emerald-700 hover:bg-emerald-50"
-                          : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                          ? "bg-white text-sage-700 hover:bg-sage-50"
+                          : "bg-sage-600 hover:bg-sage-700 text-white"
                       }`}
                       size='sm'>
                       Get started
@@ -414,7 +453,8 @@ export default function HomePage() {
                   </Link>
                 </motion.div>
               ))}
-            </div>
+            </motion.div>
+            )}
           </motion.div>
         </div>
       </section>
@@ -430,7 +470,7 @@ export default function HomePage() {
             <motion.div variants={fadeUp} className='text-center mb-16'>
               <Badge
                 variant='outline'
-                className='mb-4 border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-400'>
+                className='mb-4 border-sage-300 text-sage-700 dark:border-sage-700 dark:text-sage-400'>
                 Why Heritage Cooperative?
               </Badge>
               <h2 className='text-3xl sm:text-4xl font-bold'>
@@ -446,8 +486,8 @@ export default function HomePage() {
                     key={item.title}
                     variants={fadeUp}
                     className='rounded-2xl bg-card border border-border p-6 shadow-sm'>
-                    <div className='h-10 w-10 rounded-xl bg-emerald-600/10 flex items-center justify-center mb-4'>
-                      <Icon className='h-5 w-5 text-emerald-600' />
+                    <div className='h-10 w-10 rounded-xl bg-sage-600/10 flex items-center justify-center mb-4'>
+                      <Icon className='h-5 w-5 text-sage-600' />
                     </div>
                     <h3 className='font-semibold mb-2'>{item.title}</h3>
                     <p className='text-sm text-muted-foreground leading-relaxed'>
@@ -472,7 +512,7 @@ export default function HomePage() {
             <motion.div variants={fadeUp} className='text-center mb-12'>
               <Badge
                 variant='outline'
-                className='mb-4 border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-400'>
+                className='mb-4 border-sage-300 text-sage-700 dark:border-sage-700 dark:text-sage-400'>
                 FAQ
               </Badge>
               <h2 className='text-3xl sm:text-4xl font-bold'>
@@ -502,7 +542,7 @@ export default function HomePage() {
       </section>
 
       {/* ── CTA ── */}
-      <section className='py-24 bg-emerald-600 dark:bg-emerald-800'>
+      <section className='py-24 bg-sage-600 dark:bg-sage-800'>
         <motion.div
           variants={stagger}
           initial='hidden'
@@ -519,7 +559,7 @@ export default function HomePage() {
             className='text-3xl sm:text-4xl font-extrabold text-white mb-4'>
             Ready to start your savings journey?
           </motion.h2>
-          <motion.p variants={fadeUp} className='text-emerald-100 mb-8 text-lg'>
+          <motion.p variants={fadeUp} className='text-sage-100 mb-8 text-lg'>
             Join 500+ members already building wealth with Heritage Cooperative.
             Start today — your first contribution is just days away.
           </motion.p>
@@ -529,7 +569,7 @@ export default function HomePage() {
             <Link href='/sign-up'>
               <Button
                 size='lg'
-                className='bg-white text-emerald-700 hover:bg-emerald-50 h-12 px-8 text-base font-semibold'>
+                className='bg-gold-400 text-sage-950 hover:bg-gold-300 h-12 px-8 text-base font-semibold'>
                 Create Account
               </Button>
             </Link>
@@ -549,7 +589,7 @@ export default function HomePage() {
       <footer className='border-t border-border bg-card py-10'>
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground'>
           <div className='flex items-center gap-2'>
-            <div className='h-6 w-6 rounded-md bg-emerald-600 flex items-center justify-center'>
+            <div className='h-6 w-6 rounded-md bg-sage-600 flex items-center justify-center'>
               <Building2 className='h-3 w-3 text-white' />
             </div>
             <span className='font-medium text-foreground'>

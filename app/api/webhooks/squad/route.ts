@@ -35,23 +35,29 @@ export async function POST(request: NextRequest) {
   // Read raw body once — needed for both signature verification and JSON parsing.
   const rawBody = await request.text();
 
+  // Squad signs every webhook. Reject unsigned requests — otherwise anyone
+  // could POST a forged "charge_successful" and get credited.
   const authHeader = request.headers.get("x-squad-encrypted-body") ?? "";
-  if (authHeader) {
-    const expected = createHmac("sha512", secretKey)
-      .update(rawBody)
-      .digest("hex")
-      .toUpperCase();
+  if (!authHeader) {
+    console.warn(`Squad webhook: missing signature header (ip=${ip})`);
+    return NextResponse.json({ message: "Missing signature" }, { status: 401 });
+  }
 
-    const expectedBuf = Buffer.from(expected, "utf8");
-    const actualBuf = Buffer.from(authHeader.toUpperCase(), "utf8");
+  const expected = createHmac("sha512", secretKey)
+    .update(rawBody)
+    .digest("hex")
+    .toUpperCase();
 
-    const signaturesMatch =
-      expectedBuf.length === actualBuf.length &&
-      timingSafeEqual(expectedBuf, actualBuf);
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const actualBuf = Buffer.from(authHeader.toUpperCase(), "utf8");
 
-    if (!signaturesMatch) {
-      return NextResponse.json({ message: "Invalid signature" }, { status: 401 });
-    }
+  const signaturesMatch =
+    expectedBuf.length === actualBuf.length &&
+    timingSafeEqual(expectedBuf, actualBuf);
+
+  if (!signaturesMatch) {
+    console.warn(`Squad webhook: invalid signature (ip=${ip})`);
+    return NextResponse.json({ message: "Invalid signature" }, { status: 401 });
   }
 
   let payload: SquadWebhookBody;

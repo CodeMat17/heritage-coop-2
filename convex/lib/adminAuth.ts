@@ -20,6 +20,13 @@ export async function requireRole(ctx: AuthedCtx, allowed: AdminRole[]) {
   if (!role || !allowed.includes(role as AdminRole)) throw new Error("Forbidden");
 }
 
+// Non-throwing version of requireRole, for queries that return less data to
+// some admin roles rather than refusing them outright.
+export async function hasRole(ctx: AuthedCtx, allowed: AdminRole[]): Promise<boolean> {
+  const role = await getRole(ctx);
+  return role === "super-admin" || (!!role && allowed.includes(role as AdminRole));
+}
+
 // Passes for any of the four admin roles — used by shared views (member list/
 // detail) that every admin tab needs regardless of their specific role.
 export async function requireAnyAdmin(ctx: AuthedCtx) {

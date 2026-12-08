@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     start_url: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#059669",
+    background_color: "#FAF7F0",
+    theme_color: "#5F7A61",
     orientation: "portrait",
     categories: ["finance", "productivity"],
     icons: [
@@ -42,14 +42,12 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/screenshots/screenshot-1.png",
         sizes: "484x1025",
         type: "image/png",
-        // @ts-ignore — Next.js type doesn't include form_factor yet
         form_factor: "narrow",
       },
       {
         src: "/screenshots/screenshot-2.png",
         sizes: "1343x598",
         type: "image/png",
-        // @ts-ignore — Next.js type doesn't include form_factor yet
         form_factor: "wide",
       },
     ],

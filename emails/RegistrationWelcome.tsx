@@ -66,11 +66,12 @@ export default function RegistrationWelcome({
   selectedPackage = "gold",
   amountPaid = 20000,
   transactionRef = "TXN-000000000000",
-  paidAt = Date.now(),
+  // Fixed sample date for react-email previews; real sends always pass paidAt.
+  paidAt = Date.UTC(2026, 0, 15, 9, 30),
 }: Props) {
   const firstName = name.split(" ")[0];
   const packageLabel = PACKAGE_LABELS[selectedPackage] ?? selectedPackage;
-  const packageColor = PACKAGE_COLORS[selectedPackage] ?? "#16a34a";
+  const packageColor = PACKAGE_COLORS[selectedPackage] ?? "#4A6350";
 
   return (
     <Html lang="en">
@@ -94,7 +95,7 @@ export default function RegistrationWelcome({
             <Text style={paragraph}>
               Congratulations! Your registration fee has been received and your
               Heritage Cooperative account is now{" "}
-              <strong style={{ color: "#15803d" }}>fully active</strong>. We are
+              <strong style={{ color: "#4A6350" }}>fully active</strong>. We are
               delighted to welcome you as an official member.
             </Text>
 
@@ -128,7 +129,7 @@ export default function RegistrationWelcome({
             </Section>
 
             {/* What's Next */}
-            <Text style={{ ...sectionLabel, marginTop: "28px" }}>What's Next</Text>
+            <Text style={{ ...sectionLabel, marginTop: "28px" }}>What&apos;s Next</Text>
 
             <Section style={stepRow}>
               <Row>
@@ -216,7 +217,7 @@ export default function RegistrationWelcome({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const body: React.CSSProperties = {
-  backgroundColor: "#f4f6f8",
+  backgroundColor: "#F3EFE6",
   fontFamily: "Arial, Helvetica, sans-serif",
   margin: 0,
   padding: 0,
@@ -232,7 +233,8 @@ const container: React.CSSProperties = {
 };
 
 const header: React.CSSProperties = {
-  backgroundColor: "#15803d",
+  backgroundColor: "#4A6350",
+  borderBottom: "4px solid #C9973F",
   padding: "36px 40px",
   textAlign: "center",
 };
@@ -242,7 +244,7 @@ const headerEyebrow: React.CSSProperties = {
   fontSize: "11px",
   letterSpacing: "2px",
   textTransform: "uppercase",
-  color: "#bbf7d0",
+  color: "#E8C27A",
   fontWeight: "600",
 };
 
@@ -261,20 +263,20 @@ const bodySection: React.CSSProperties = {
 const greeting: React.CSSProperties = {
   margin: "0 0 24px",
   fontSize: "16px",
-  color: "#374151",
+  color: "#2E3A31",
   lineHeight: "1.6",
 };
 
 const paragraph: React.CSSProperties = {
   margin: "0 0 24px",
   fontSize: "15px",
-  color: "#4b5563",
+  color: "#3F4A42",
   lineHeight: "1.7",
 };
 
 const badgeSection: React.CSSProperties = {
-  backgroundColor: "#f0fdf4",
-  border: "1.5px solid #bbf7d0",
+  backgroundColor: "#F1F5EF",
+  border: "1.5px solid #CFDCCB",
   borderRadius: "10px",
   padding: "20px 24px",
   textAlign: "center",
@@ -286,7 +288,7 @@ const badgeLabel: React.CSSProperties = {
   fontSize: "11px",
   letterSpacing: "1.5px",
   textTransform: "uppercase",
-  color: "#6b7280",
+  color: "#6B7468",
   fontWeight: "600",
 };
 
@@ -302,29 +304,29 @@ const sectionLabel: React.CSSProperties = {
   fontWeight: "700",
   letterSpacing: "0.5px",
   textTransform: "uppercase",
-  color: "#6b7280",
+  color: "#6B7468",
 };
 
 const table: React.CSSProperties = {
-  border: "1px solid #e5e7eb",
+  border: "1px solid #E7E2D6",
   borderRadius: "8px",
   overflow: "hidden",
   marginBottom: "0",
 };
 
 const tableRow: React.CSSProperties = {
-  borderBottom: "1px solid #e5e7eb",
+  borderBottom: "1px solid #E7E2D6",
 };
 
 const tableRowAlt: React.CSSProperties = {
-  backgroundColor: "#f9fafb",
-  borderBottom: "1px solid #e5e7eb",
+  backgroundColor: "#FAF7F0",
+  borderBottom: "1px solid #E7E2D6",
 };
 
 const tableKey: React.CSSProperties = {
   padding: "12px 16px",
   fontSize: "13px",
-  color: "#6b7280",
+  color: "#6B7468",
   fontWeight: "600",
   width: "45%",
 };
@@ -332,7 +334,7 @@ const tableKey: React.CSSProperties = {
 const tableVal: React.CSSProperties = {
   padding: "12px 16px",
   fontSize: "13px",
-  color: "#374151",
+  color: "#2E3A31",
 };
 
 const stepRow: React.CSSProperties = {
@@ -348,13 +350,13 @@ const stepBadge: React.CSSProperties = {
   margin: 0,
   width: "20px",
   height: "20px",
-  backgroundColor: "#dcfce7",
+  backgroundColor: "#E3EBE0",
   borderRadius: "50%",
   textAlign: "center",
   lineHeight: "20px",
   fontSize: "11px",
   fontWeight: "700",
-  color: "#15803d",
+  color: "#4A6350",
 };
 
 const stepTextCol: React.CSSProperties = {
@@ -365,20 +367,20 @@ const stepTextCol: React.CSSProperties = {
 const stepText: React.CSSProperties = {
   margin: 0,
   fontSize: "14px",
-  color: "#4b5563",
+  color: "#3F4A42",
   lineHeight: "1.6",
 };
 
 const link: React.CSSProperties = {
-  color: "#15803d",
+  color: "#4A6350",
   textDecoration: "none",
   fontWeight: "600",
 };
 
 const ctaButton: React.CSSProperties = {
   display: "inline-block",
-  backgroundColor: "#15803d",
-  color: "#ffffff",
+  backgroundColor: "#C9973F",
+  color: "#1F2A22",
   fontSize: "15px",
   fontWeight: "700",
   textDecoration: "none",
@@ -388,7 +390,7 @@ const ctaButton: React.CSSProperties = {
 };
 
 const divider: React.CSSProperties = {
-  borderTop: "1px solid #e5e7eb",
+  borderTop: "1px solid #E7E2D6",
   margin: "0 40px",
 };
 
@@ -400,7 +402,7 @@ const footer: React.CSSProperties = {
 const footerOrg: React.CSSProperties = {
   margin: "0 0 6px",
   fontSize: "13px",
-  color: "#9ca3af",
+  color: "#9AA197",
 };
 
 const footerContact: React.CSSProperties = {
@@ -409,13 +411,13 @@ const footerContact: React.CSSProperties = {
 };
 
 const footerLink: React.CSSProperties = {
-  color: "#6b7280",
+  color: "#6B7468",
   textDecoration: "none",
 };
 
 const footerNote: React.CSSProperties = {
   margin: 0,
   fontSize: "11px",
-  color: "#d1d5db",
+  color: "#D6D1C4",
   lineHeight: "1.6",
 };

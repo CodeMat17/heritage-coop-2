@@ -50,7 +50,65 @@ Heritage Coop is a cooperative (thrift/esusu-style) society web app. Members:
   storage. Encryption happens in an `action` (not a `mutation`), since IV generation needs
   non-deterministic randomness that Convex mutations disallow.
 - **Registration refs** — human-readable IDs like `HC-2026-123456`, auto-generated on first
-  Clerk sync (`upsertFromClerk`) or lazily via `ensureRegistrationRef`.
+  Clerk sync (`upsertFromClerk`).
+
+- **Package changes** — unpaid members can switch via "Change package" on `/payment-instructions`
+  (`/select-package?change=1`). Clicking Pay records `registrationCheckoutPackage/StartedAt`;
+  for 60 min after that, `users.selectPackage` refuses upgrades (a pending payment for the cheaper
+  package would be rejected as short). Downgrades are always allowed. Admins can change any unpaid
+  member's package (`admin.changeMemberPackage`, no lock). Paid members can't switch.
+
+- **Switching after payment** — not allowed (decision Dec 2026): it would break the arrears
+  maths (past days paid at another rate) and let members save cheaply then upgrade for a bigger
+  loan. Exceptions are an admin matter.
+- **Ledger** — `convex/lib/ledger.ts` (`computeLedger`, shared by Convex and the UI) is the one
+  place that turns contributions into days paid, arrears, days paid ahead and loan eligibility.
+  `convex/lib/member.ts` (`loadMember`) loads a member and runs it. Fixed-rate packages owe one
+  daily contribution per day from the registration-payment date; every paid day settles the
+  OLDEST unpaid day, so members can pay today, pay missed days and pay ahead. Missed past days are
+  arrears. The webhook stores a payment's `coveredDates` from the payment day onwards; the ledger
+  re-reads them in settled order (`settledDates`). Stored data is never rewritten.
+- **Loan eligibility** — fixed-rate packages only: **3 calendar months** after the registration
+  payment (`LOAN_MONTHS`) and no missed past days. Days paid late still count. Up to
+  `pkg.loanMax`, one active loan at a time.
+- **Loan lifecycle** (`convex/admin.ts`, finance roles): pending → approved → disbursed → cleared,
+  or pending/approved → rejected (optional reason stored in `notes`, emailed to the member). Each
+  step checks the current status server-side. A rejected loan is not active, so the member can
+  reapply. `getUserDetail` never returns the encrypted BVN (only `bvnOnFile`) and gives profile
+  data only to assist/finance roles.
+- **Brass** (flexible) — pays any amount, ₦1,000 registration fee, never accrues arrears, never
+  eligible for loans (enforced in code whatever `loanMax` says).
+  `packages:applyBrassTerms` sets regFee 1000 / loanMax 0 on the flexible package (run once).
+- **Bulk payments** — fixed-rate members pick 1–30 days or "All/Rest of *month*" (+ any missed
+  days) on the dashboard; the amount is `daily × days`, and the payment handler credits
+  `amount ÷ daily` days.
+- **Interest bonus** (manager decision, Dec 2026) — one rate for every package (Brass, Bronze,
+  Silver, Gold, Diamond, Emerald): **8.5% per annum** on the whole saved balance for the full
+  period since the first contribution: `principal × rate × periodDays / 365`. Unlocks after
+  **90 days saved**. Stored as the `interest-settings` row in the `content` table (admin-editable
+  under Packages); defaults and maths in `convex/lib/interest.ts`. The legacy per-package
+  `interestRatePercent/interestUnlockDays` fields are cleared by
+  `packages:clearLegacyInterestFields` (run once per deployment) and no longer written.
+
+## Automation (`convex/crons.ts`)
+
+- Rules engine: `convex/lib/automationRules.ts` is a declarative list of member rules
+  (registration/onboarding reminders, ID expiry, daily reminder, Monday statement, loan eligible,
+  interest unlocked). Each rule reads the member's current state and returns at most one email;
+  rules keep no state. Keep dedupe keys stable — changing one re-sends that email to everyone.
+  Loan-eligible emails go once per loan cycle (before the first loan, then after each is cleared).
+- Daily 06:00 UTC: `automation.runDailyJobs` runs the rules for every member — contribution reminders (with arrears and a
+  `/dashboard#pay` link to pay missed days + today), Monday
+  statements, unpaid-registration and incomplete-onboarding follow-ups, loan-eligible and
+  interest-unlocked milestones, ID-expiry warnings, then the admin digest.
+- Loan apply/approve/disburse/clear schedule `notifications.notifyLoanEvent`.
+- All emails go through `notifications.deliverEmails` (Resend REST, deduped via the
+  `notifications` table). Convex env: `RESEND_API_KEY`, `AUTOMATION_EMAILS_ENABLED=true`,
+  `ADMIN_ALERT_EMAILS`, `APP_URL`.
+- Contribution receipts are not automated yet: `contributionReceiptEmail` exists in
+  `convex/lib/emailTemplates.ts`, to be wired in when Squad is connected.
+- Squad payment files (`app/api/squad/*`, `app/api/webhooks/squad`, `convex/webhooks.ts`,
+  `convex/registration.ts`) are deliberately not touched by automation.
 
 ## App routes
 

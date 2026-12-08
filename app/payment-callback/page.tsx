@@ -45,6 +45,9 @@ export default function PaymentCallbackPage() {
     const expiryRaw = sessionStorage.getItem("squad_tx_expiry");
     const txType = (sessionStorage.getItem("squad_tx_type") ?? "registration") as SquadPayType;
 
+    // Values come from sessionStorage, which only exists in the browser, so they
+    // can only be read after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPayType(txType);
 
     if (!transactionRef) {
@@ -118,7 +121,7 @@ export default function PaymentCallbackPage() {
       >
         {status === "verifying" && (
           <>
-            <Loader2 className="h-12 w-12 text-emerald-600 animate-spin mx-auto" />
+            <Loader2 className="h-12 w-12 text-sage-600 animate-spin mx-auto" />
             <h1 className="text-xl font-bold">Verifying your payment…</h1>
             <p className="text-sm text-muted-foreground">
               Please wait while we confirm your transaction with the payment gateway.
@@ -128,14 +131,14 @@ export default function PaymentCallbackPage() {
 
         {status === "success" && (
           <>
-            <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
+            <CheckCircle2 className="h-12 w-12 text-sage-600 mx-auto" />
             <h1 className="text-xl font-bold">{successMsg.heading}</h1>
             <p className="text-sm text-muted-foreground">{successMsg.body}</p>
             <p className="text-xs text-muted-foreground">
               Redirecting to your dashboard in {countdown}s…
             </p>
             <Button
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="w-full bg-sage-600 hover:bg-sage-700 text-white"
               onClick={() => router.replace("/dashboard")}
             >
               Go to Dashboard Now
@@ -157,7 +160,7 @@ export default function PaymentCallbackPage() {
                 Try Again
               </Button>
               <Button
-                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="flex-1 bg-sage-600 hover:bg-sage-700 text-white"
                 onClick={() => router.replace("/dashboard")}
               >
                 Go to Dashboard

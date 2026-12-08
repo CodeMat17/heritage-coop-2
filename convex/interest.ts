@@ -1,60 +1,37 @@
-import { query } from "./_generated/server";
-import { getCurrentUser } from "./users";
+import { mutation, query } from "./_generated/server";
+import { v } from "convex/values";
+import { requireRole } from "./lib/adminAuth";
+import { INTEREST_SETTINGS_KEY } from "./lib/interest";
+import { loadInterestSettings } from "./lib/member";
 
-export const getMyInterestStatus = query({
+// Interest bonus settings shared by every package (rate per annum + unlock days).
+export const getInterestSettings = query({
   args: {},
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user || !user.selectedPackage) return null;
+  handler: async (ctx) => loadInterestSettings(ctx),
+});
 
-    const pkg = await ctx.db
-      .query("packages")
-      .withIndex("byPackageId", (q) => q.eq("packageId", user.selectedPackage!))
+export const setInterestSettings = mutation({
+  args: { ratePercentPerAnnum: v.number(), unlockDays: v.number() },
+  handler: async (ctx, { ratePercentPerAnnum, unlockDays }) => {
+    await requireRole(ctx, ["content-admin", "finance-admin"]);
+    if (!Number.isFinite(ratePercentPerAnnum) || ratePercentPerAnnum < 0 || ratePercentPerAnnum > 100) {
+      throw new Error("Interest rate must be between 0 and 100.");
+    }
+    if (!Number.isInteger(unlockDays) || unlockDays < 0 || unlockDays > 3650) {
+      throw new Error("Unlock days must be a whole number between 0 and 3650.");
+    }
+    const identity = await ctx.auth.getUserIdentity();
+    const existing = await ctx.db
+      .query("content")
+      .withIndex("byKey", (q) => q.eq("key", INTEREST_SETTINGS_KEY))
       .unique();
-    if (!pkg || !pkg.flexibleDaily || !pkg.interestRatePercent || !pkg.interestUnlockDays) {
-      return null;
-    }
-
-    const contributions = await ctx.db
-      .query("userContributions")
-      .withIndex("byUserId", (q) => q.eq("userId", user._id))
-      .filter((q) =>
-        q.and(
-          q.eq(q.field("status"), "success"),
-          q.eq(q.field("packageId"), pkg.packageId)
-        )
-      )
-      .collect();
-
-    if (contributions.length === 0) {
-      return {
-        principal: 0,
-        daysSaved: 0,
-        unlockDays: pkg.interestUnlockDays,
-        unlocked: false,
-        interestAmount: 0,
-      };
-    }
-
-    let principal = 0;
-    const coveredDates = new Set<string>();
-    for (const c of contributions) {
-      principal += c.amount;
-      for (const d of c.coveredDates) {
-        coveredDates.add(d);
-      }
-    }
-
-    const daysSaved = coveredDates.size;
-    const unlocked = daysSaved >= pkg.interestUnlockDays;
-    const interestAmount = principal * (pkg.interestRatePercent / 100);
-
-    return {
-      principal,
-      daysSaved,
-      unlockDays: pkg.interestUnlockDays,
-      unlocked,
-      interestAmount,
+    const patch = {
+      key: INTEREST_SETTINGS_KEY,
+      data: { ratePercentPerAnnum, unlockDays },
+      updatedAt: Date.now(),
+      updatedBy: identity!.subject,
     };
+    if (existing) await ctx.db.patch(existing._id, patch);
+    else await ctx.db.insert("content", patch);
   },
 });

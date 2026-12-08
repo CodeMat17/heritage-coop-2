@@ -1,27 +1,17 @@
 import { action, internalMutation, mutation, query, QueryCtx } from "./_generated/server";
 import { UserJSON } from "@clerk/backend";
-import { v, Validator } from "convex/values";
+import { ConvexError, v, Validator } from "convex/values";
 import { internal } from "./_generated/api";
 import { encryptBvn } from "./lib/bvnCrypto";
 import { generateRegistrationRef } from "./lib/refGen";
+
+// How long after starting a registration checkout a member can't upgrade.
+const CHECKOUT_LOCK_MS = 60 * 60 * 1000;
 
 export const current = query({
   args: {},
   handler: async (ctx) => {
     return await getCurrentUser(ctx);
-  },
-});
-
-export const currentWithData = query({
-  args: {},
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) return null;
-    const userData = await ctx.db
-      .query("userData")
-      .withIndex("byUserId", (q) => q.eq("userId", user._id))
-      .unique();
-    return { ...user, userData };
   },
 });
 
@@ -176,19 +166,6 @@ export const upsertUserData = action({
   },
 });
 
-export const ensureRegistrationRef = mutation({
-  args: {},
-  async handler(ctx) {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const user = await userByExternalId(ctx, identity.subject);
-    if (!user) throw new Error("User not found");
-    if (!user.registrationRef) {
-      await ctx.db.patch(user._id, { registrationRef: generateRegistrationRef() });
-    }
-  },
-});
-
 export const selectPackage = mutation({
   args: { packageId: v.string() },
   async handler(ctx, { packageId }) {
@@ -205,12 +182,55 @@ export const selectPackage = mutation({
       user = await ctx.db.get(userId);
     }
     if (!user) throw new Error("User not found");
+    if (user.registrationPaid) {
+      throw new ConvexError("Your registration is already paid, so your package can't be changed here.");
+    }
+    const pkg = await packageById(ctx, packageId);
+    if (!pkg) throw new ConvexError("That package no longer exists.");
+
+    // A payment started for a cheaper package would be rejected as short if the
+    // member upgraded before it settled, so upgrades wait out the checkout window.
+    const now = Date.now();
+    if (
+      user.registrationCheckoutPackage &&
+      user.registrationCheckoutStartedAt &&
+      now - user.registrationCheckoutStartedAt < CHECKOUT_LOCK_MS
+    ) {
+      const checkoutPkg = await packageById(ctx, user.registrationCheckoutPackage);
+      if (checkoutPkg && pkg.regFee > checkoutPkg.regFee) {
+        const minutesLeft = Math.ceil((CHECKOUT_LOCK_MS - (now - user.registrationCheckoutStartedAt)) / 60_000);
+        throw new ConvexError(
+          `You started a payment for the ${checkoutPkg.name} package. To avoid it being rejected, you can upgrade in ${minutesLeft} minute${minutesLeft === 1 ? "" : "s"}, or complete that payment now.`
+        );
+      }
+    }
+
     await ctx.db.patch(user._id, {
       selectedPackage: packageId,
-      packageSelectedAt: Date.now(),
+      packageSelectedAt: now,
     });
   },
 });
+
+// Called from /payment-instructions when the member clicks Pay.
+export const startRegistrationCheckout = mutation({
+  args: {},
+  async handler(ctx) {
+    const user = await getCurrentUser(ctx);
+    if (!user || user.registrationPaid || !user.selectedPackage) return;
+    await ctx.db.patch(user._id, {
+      registrationCheckoutPackage: user.selectedPackage,
+      registrationCheckoutStartedAt: Date.now(),
+    });
+  },
+});
+
+async function packageById(ctx: QueryCtx, packageId: string) {
+  return await ctx.db
+    .query("packages")
+    .withIndex("byPackageId", (q) => q.eq("packageId", packageId))
+    .unique();
+}
 
 export async function getCurrentUserOrThrow(ctx: QueryCtx) {
   const userRecord = await getCurrentUser(ctx);
